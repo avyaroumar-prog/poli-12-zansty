@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بانکی پرسیاری پۆلی ١٢</title>
+<style>
+:root{--bg:#eef3f6;--card:#fff;--fg:#142630;--line:#c9d8e0;--accent:#0b6e75;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#18272f;--fg:#e8f1f4;--line:#2e434e;--accent:#4cc3c9;--on:#06262a;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Sans Arabic",Tahoma,sans-serif;line-height:1.9}
+main{max-width:640px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;color:var(--accent);font-size:26px}
+input,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+#subs{display:flex;flex-wrap:wrap;gap:8px}
+button[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:700}
+small{color:var(--accent);display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>بانکی پرسیاری پۆلی ١٢</h1>
+<div>سەرەتا خۆت هەوڵ بدە، پاشان پرسیارەکە دابگرە بۆ بینینی شیکارەکە.</div>
+<input id="find" type="search" placeholder="بگەڕێ..." aria-label="گەڕان">
+<div id="subs"></div>
+<div id="list"></div>
+</main>
+<script>
+// بۆ زیادکردنی پرسیار، بلۆکێکی تر وەک ئەمانە لە لیستەکەدا دابنێ: s وانە، t بابەت، q پرسیار، a هەنگاوەکان
+const DATA=[
+{"s": "بیرکاری", "t": "داتاشراو", "q": "داتاشراوی y = x² sin x بدۆزەرەوە.", "a": ["یاسای لێکدان: (uv)' = u'v + uv'", "u = x² کەواتە u' = 2x ، v = sin x کەواتە v' = cos x", "y' = 2x sin x + x² cos x"]},
+{"s": "بیرکاری", "t": "تەواوکاری", "q": "∫₀² (3x² + 1) dx هەژمار بکە.", "a": ["دژە داتاشراو: x³ + x", "لە 2: 8 + 2 = 10 ، لە 0: 0", "ئەنجام: 10"]},
+{"s": "بیرکاری", "t": "ئامانج", "q": "lim (x² − 9)/(x − 3) کاتێک x → 3", "a": ["دانانی ڕاستەوخۆ 0/0 دەدات.", "x² − 9 = (x − 3)(x + 3)", "دوای کورتکردنەوە: x + 3 ، کەواتە ئەنجام 6"]},
+{"s": "بیرکاری", "t": "ژمارە ئاوێتەکان", "q": "(2 + 3i)(1 − i) سادە بکە.", "a": ["2 − 2i + 3i − 3i²", "i² = −1 کەواتە −3i² = 3", "ئەنجام: 5 + i"]},
+{"s": "فیزیا", "t": "کارەبا", "q": "دوو بەرگری 6Ω و 3Ω بە تەریب بەستراون. بەرگری هاوتا چەندە؟", "a": ["1/R = 1/6 + 1/3 = 3/6", "R = 2Ω"]},
+{"s": "فیزیا", "t": "بارگەگر", "q": "بارگەگرێکی 4µF بۆ 100V بارگاوی کراوە. وزەی هەڵگیراو چەندە؟", "a": ["U = ½CV²", "U = ½ × 4×10⁻⁶ × 100²", "U = 0.02 J"]},
+{"s": "فیزیا", "t": "فیزیای نوێ", "q": "وزەی فۆتۆنێک بە لەرەی 5×10¹⁴ Hz چەندە؟", "a": ["E = hf ، h = 6.63×10⁻³⁴ J·s", "E ≈ 3.3×10⁻¹⁹ J"]},
+{"s": "کیمیا", "t": "ترش و تفت", "q": "pH ی گیراوەی HCl بە خەستی 0.01 M چەندە؟", "a": ["HCl ترشێکی بەهێزە، کەواتە [H⁺] = 0.01 = 10⁻²", "pH = −log[H⁺] = 2"]},
+{"s": "کیمیا", "t": "مۆڵ", "q": "36 گرام ئاو چەند مۆڵە؟", "a": ["بارستەی مۆڵی H₂O = 18 g/mol", "n = 36 ÷ 18 = 2 مۆڵ"]},
+{"s": "کیمیا", "t": "ئۆکسان", "q": "ژمارەی ئۆکسانی S لە H₂SO₄ چەندە؟", "a": ["H = +1 ، O = −2", "2(+1) + S + 4(−2) = 0", "S = +6"]},
+{"s": "زیندەزانی", "t": "خانە", "q": "جیاوازی نێوان mitosis و meiosis چییە؟", "a": ["Mitosis: دوو خانەی هاوشێوە دروست دەکات، ژمارەی کرۆمۆسۆم وەک خۆی دەمێنێتەوە.", "Meiosis: چوار خانەی جیاواز دروست دەکات، ژمارەی کرۆمۆسۆم دەبێتە نیوە.", "Meiosis بۆ دروستکردنی گەمێتەکانە."]},
+{"s": "زیندەزانی", "t": "بۆماوەزانی", "q": "دوو باوانی Aa × Aa، ئەگەری منداڵی aa چەندە؟", "a": ["ئەنجامەکان: AA ، Aa ، Aa ، aa", "ئەگەری aa = 1/4 یان 25%"]},
+{"s": "ئینگلیزی", "t": "Passive", "q": "Change to passive: The student wrote the answer.", "a": ["کاتەکە past simple ـە: was/were + p.p.", "The answer was written by the student."]},
+{"s": "ئینگلیزی", "t": "Conditionals", "q": "Complete: If I had studied, I ___ (pass).", "a": ["مەرجی جۆری سێیەم: If + had + p.p. ، would have + p.p.", "If I had studied, I would have passed."]}
+];
+const $=id=>document.getElementById(id);
+let sub='هەموو';
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
+function show(){
+  const f=$('find').value.trim().toLowerCase();$('list').textContent='';
+  const found=DATA.filter(x=>(sub==='هەموو'||x.s===sub)&&(x.q+x.t+x.s).toLowerCase().includes(f));
+  found.forEach(x=>{const d=el('details','',$('list'));const s=el('summary','',d);el('small',x.s+' · '+x.t,s);const t=el('span',x.q,s);t.dir='auto';x.a.forEach(line=>{el('div',line,d).dir='auto'})});
+  if(!found.length)el('p','هیچ پرسیارێک نەدۆزرایەوە.',$('list'));
+}
+['هەموو',...new Set(DATA.map(x=>x.s))].forEach(name=>{const b=el('button',name,$('subs'));b.setAttribute('aria-pressed',name===sub);b.onclick=()=>{sub=name;[...$('subs').children].forEach(c=>c.setAttribute('aria-pressed',c===b));show()}});
+$('find').oninput=show;show();
+</script>
+</body>
+</html>
